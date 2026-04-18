@@ -1,0 +1,21 @@
+# Ambientes e Dependências Python
+venv/
+.env
+
+# Caches e arquivos compilados Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Ferramentas específicas e MCPs
+.playwright-mcp/
+
+# Arquivos de Logs
+*.log
+pricespy.log
+
+# Sistema Operacional (macOS / Windows / Linux)
+.DS_Store
+Thumbs.db

@@ -1,0 +1,1279 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PriceSpy — Rastreador de Ofertas</title>
+    <meta
+      name="description"
+      content="Compare preços de produtos no Mercado Livre, Magalu e Amazon Brasil em tempo real."
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --bg: #0e0e16;
+        --card: #16161f;
+        --border: #2a2a3a;
+        --accent: #00e5a0;
+        --accent2: #ff4d6d;
+        --accent3: #ffd166;
+        --text: #e8e8f0;
+        --muted: #5a5a72;
+        --ml: #ffe600;
+        --magalu: #0086c3;
+        --amazon: #ff9900;
+        --font-display: 'Syne', sans-serif;
+        --font-mono: 'Space Mono', monospace;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font-display);
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(0, 229, 160, 0.03) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(0, 229, 160, 0.03) 1px, transparent 1px);
+        background-size: 40px 40px;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .container {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 0 24px;
+        position: relative;
+        z-index: 1;
+      }
+
+      /* ── Header ── */
+      header {
+        padding: 28px 0 20px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .logo-icon {
+        width: 40px;
+        height: 40px;
+        background: var(--accent);
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        font-size: 20px;
+      }
+      .logo h1 {
+        font-size: 1.5rem;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+      }
+      .logo span {
+        color: var(--accent);
+      }
+
+      /* store selector */
+      .store-selector {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .store-btn {
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        padding: 5px 12px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--muted);
+        cursor: pointer;
+        transition: all 0.15s;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .store-btn:hover {
+        border-color: var(--accent);
+        color: var(--text);
+      }
+      .store-btn.active {
+        background: rgba(0, 229, 160, 0.12);
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .store-btn.ml.active {
+        background: rgba(255, 230, 0, 0.1);
+        border-color: var(--ml);
+        color: var(--ml);
+      }
+      .store-btn.magalu.active {
+        background: rgba(238, 77, 45, 0.1);
+        border-color: var(--magalu);
+        color: var(--magalu);
+      }
+      .store-btn.amazon.active {
+        background: rgba(255, 153, 0, 0.1);
+        border-color: var(--amazon);
+        color: var(--amazon);
+      }
+
+      /* ── Search ── */
+      .search-section {
+        padding: 36px 0 28px;
+      }
+      .search-title {
+        font-size: 0.75rem;
+        font-family: var(--font-mono);
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.15em;
+        margin-bottom: 16px;
+      }
+      .search-bar {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .search-input {
+        flex: 1;
+        min-width: 200px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px 18px;
+        color: var(--text);
+        font-family: var(--font-display);
+        font-size: 0.95rem;
+        outline: none;
+        transition: border-color 0.2s;
+      }
+      .search-input:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(0, 229, 160, 0.08);
+      }
+      .search-input::placeholder {
+        color: var(--muted);
+      }
+
+      .price-input {
+        width: 160px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px 18px;
+        color: var(--text);
+        font-family: var(--font-mono);
+        font-size: 0.9rem;
+        outline: none;
+        transition: border-color 0.2s;
+      }
+      .price-input:focus {
+        border-color: var(--accent3);
+        box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.08);
+      }
+      .price-input::placeholder {
+        color: var(--muted);
+      }
+
+      .btn-search {
+        background: var(--accent);
+        color: #000;
+        border: none;
+        border-radius: 10px;
+        padding: 14px 28px;
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition:
+          transform 0.15s,
+          opacity 0.15s;
+        white-space: nowrap;
+      }
+      .btn-search:hover {
+        opacity: 0.88;
+        transform: translateY(-1px);
+      }
+      .btn-search:active {
+        transform: translateY(0);
+      }
+      .btn-search:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      /* ── Filter pills ── */
+      .filter-bar {
+        display: none;
+        gap: 8px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .filter-bar.visible {
+        display: flex;
+      }
+      .filter-label {
+        font-family: var(--font-mono);
+        font-size: 0.65rem;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+      }
+      .filter-pill {
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        padding: 4px 12px;
+        border-radius: 20px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--muted);
+        cursor: pointer;
+        transition: all 0.15s;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .filter-pill.active {
+        background: rgba(0, 229, 160, 0.12);
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .filter-pill.ml.active {
+        background: rgba(255, 230, 0, 0.1);
+        border-color: var(--ml);
+        color: var(--ml);
+      }
+      .filter-pill.magalu.active {
+        background: rgba(238, 77, 45, 0.1);
+        border-color: var(--magalu);
+        color: var(--magalu);
+      }
+      .filter-pill.amazon.active {
+        background: rgba(255, 153, 0, 0.1);
+        border-color: var(--amazon);
+        color: var(--amazon);
+      }
+
+      /* ── Stats ── */
+      .stats-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 12px;
+        margin-bottom: 28px;
+      }
+      .stat-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 18px 20px;
+      }
+      .stat-label {
+        font-family: var(--font-mono);
+        font-size: 0.65rem;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        margin-bottom: 8px;
+      }
+      .stat-value {
+        font-size: 1.4rem;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+      }
+      .stat-sub {
+        font-family: var(--font-mono);
+        font-size: 0.62rem;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+      .stat-value.green {
+        color: var(--accent);
+      }
+      .stat-value.red {
+        color: var(--accent2);
+      }
+      .stat-value.yellow {
+        color: var(--accent3);
+      }
+
+      /* ── Results header ── */
+      .results-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 16px;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .results-title {
+        font-size: 0.75rem;
+        font-family: var(--font-mono);
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.15em;
+      }
+      .sort-btns {
+        display: flex;
+        gap: 6px;
+      }
+      .sort-btn {
+        background: var(--card);
+        border: 1px solid var(--border);
+        color: var(--muted);
+        border-radius: 6px;
+        padding: 5px 12px;
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .sort-btn.active,
+      .sort-btn:hover {
+        background: rgba(0, 229, 160, 0.1);
+        border-color: rgba(0, 229, 160, 0.4);
+        color: var(--accent);
+      }
+
+      /* ── Product grid ── */
+      .products-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+        gap: 16px;
+        margin-bottom: 40px;
+      }
+
+      .product-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        overflow: hidden;
+        transition:
+          transform 0.2s,
+          border-color 0.2s;
+        animation: fadeUp 0.3s ease both;
+      }
+      .product-card:hover {
+        transform: translateY(-3px);
+        border-color: rgba(0, 229, 160, 0.25);
+      }
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(16px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .product-card.best-deal {
+        border-color: var(--accent);
+        box-shadow: 0 0 24px rgba(0, 229, 160, 0.1);
+      }
+      .product-card.hidden {
+        display: none;
+      }
+
+      /* source ribbon */
+      .source-ribbon {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 6px 14px;
+        font-family: var(--font-mono);
+        font-size: 0.62rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      .source-ribbon.ml {
+        background: rgba(255, 230, 0, 0.1);
+        color: var(--ml);
+      }
+      .source-ribbon.magalu {
+        background: rgba(238, 77, 45, 0.1);
+        color: var(--magalu);
+      }
+      .source-ribbon.amazon {
+        background: rgba(255, 153, 0, 0.1);
+        color: var(--amazon);
+      }
+
+      .card-tag {
+        font-family: var(--font-mono);
+        font-size: 0.6rem;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      .card-tag.best {
+        background: var(--accent);
+        color: #000;
+      }
+      .card-tag.alert {
+        background: var(--accent2);
+        color: #fff;
+      }
+      .card-tag.disc {
+        background: var(--accent3);
+        color: #000;
+      }
+
+      .card-body {
+        padding: 16px 18px;
+      }
+      .card-img-wrap {
+        width: 100%;
+        height: 150px;
+        background: #1a1a24;
+        border-radius: 8px;
+        overflow: hidden;
+        margin-bottom: 14px;
+        display: grid;
+        place-items: center;
+      }
+      .card-img-wrap img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        transition: transform 0.3s;
+      }
+      .product-card:hover .card-img-wrap img {
+        transform: scale(1.05);
+      }
+      .card-img-placeholder {
+        font-size: 3rem;
+        opacity: 0.3;
+      }
+
+      .card-title {
+        font-size: 0.85rem;
+        font-weight: 600;
+        line-height: 1.4;
+        margin-bottom: 12px;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        color: #c8c8e0;
+      }
+      .card-prices {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .price-main {
+        font-family: var(--font-mono);
+        font-size: 1.35rem;
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .price-original {
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        color: var(--muted);
+        text-decoration: line-through;
+      }
+      .discount-badge {
+        background: rgba(255, 77, 109, 0.15);
+        color: var(--accent2);
+        border: 1px solid rgba(255, 77, 109, 0.3);
+        font-family: var(--font-mono);
+        font-size: 0.65rem;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 4px;
+      }
+
+      .card-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        color: var(--muted);
+        padding-top: 12px;
+        border-top: 1px solid var(--border);
+      }
+
+      .card-link {
+        display: block;
+        text-align: center;
+        background: rgba(0, 229, 160, 0.08);
+        color: var(--accent);
+        border: 1px solid rgba(0, 229, 160, 0.2);
+        border-radius: 8px;
+        padding: 9px;
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        text-decoration: none;
+        margin-top: 14px;
+        transition: all 0.15s;
+        letter-spacing: 0.05em;
+      }
+      .card-link:hover {
+        background: rgba(0, 229, 160, 0.18);
+        border-color: var(--accent);
+      }
+      .card-link.magalu-link {
+        background: rgba(238, 77, 45, 0.08);
+        color: var(--magalu);
+        border-color: rgba(238, 77, 45, 0.2);
+      }
+      .card-link.magalu-link:hover {
+        background: rgba(238, 77, 45, 0.18);
+        border-color: var(--magalu);
+      }
+      .card-link.amazon-link {
+        background: rgba(255, 153, 0, 0.08);
+        color: var(--amazon);
+        border-color: rgba(255, 153, 0, 0.2);
+      }
+      .card-link.amazon-link:hover {
+        background: rgba(255, 153, 0, 0.18);
+        border-color: var(--amazon);
+      }
+
+      /* ── Alert bar ── */
+      .alert-bar {
+        background: rgba(255, 77, 109, 0.08);
+        border: 1px solid rgba(255, 77, 109, 0.25);
+        border-radius: 10px;
+        padding: 14px 18px;
+        font-size: 0.82rem;
+        color: var(--accent2);
+        margin-bottom: 24px;
+        display: none;
+        align-items: center;
+        gap: 10px;
+      }
+      .alert-bar.visible {
+        display: flex;
+      }
+
+      /* ── Loading ── */
+      .loading {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 60px 0;
+        gap: 20px;
+      }
+      .loading.visible {
+        display: flex;
+      }
+      .spinner {
+        width: 48px;
+        height: 48px;
+        border: 3px solid var(--border);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .loading-text {
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+      .loading-stores {
+        display: flex;
+        gap: 16px;
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+      }
+      .loading-store {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .loading-store .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        animation: pulse 1.2s ease-in-out infinite;
+      }
+      .loading-store.ml .dot {
+        background: var(--ml);
+        animation-delay: 0s;
+      }
+      .loading-store.magalu .dot {
+        background: var(--magalu);
+        animation-delay: 0.4s;
+      }
+      .loading-store.amazon .dot {
+        background: var(--amazon);
+        animation-delay: 0.8s;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 0.3;
+          transform: scale(0.8);
+        }
+        50% {
+          opacity: 1;
+          transform: scale(1.2);
+        }
+      }
+
+      /* ── Empty ── */
+      .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: var(--muted);
+      }
+      .empty-icon {
+        font-size: 3rem;
+        margin-bottom: 12px;
+        opacity: 0.5;
+      }
+      .empty-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+      .empty-sub {
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+      }
+
+      /* ── History ── */
+      .history-section {
+        margin-top: 40px;
+        padding-top: 32px;
+        border-top: 1px solid var(--border);
+        display: none;
+      }
+      .history-section.visible {
+        display: block;
+      }
+      .section-title {
+        font-size: 0.75rem;
+        font-family: var(--font-mono);
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.15em;
+        margin-bottom: 16px;
+      }
+      .history-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .history-item {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px 18px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        cursor: pointer;
+        transition: border-color 0.15s;
+      }
+      .history-item:hover {
+        border-color: rgba(0, 229, 160, 0.3);
+      }
+      .history-query {
+        flex: 1;
+        font-weight: 600;
+        font-size: 0.88rem;
+      }
+      .history-meta {
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        color: var(--muted);
+      }
+      .history-price {
+        font-family: var(--font-mono);
+        font-size: 0.9rem;
+        color: var(--accent);
+        font-weight: 700;
+      }
+
+      footer {
+        text-align: center;
+        padding: 32px 0;
+        font-family: var(--font-mono);
+        font-size: 0.65rem;
+        color: var(--muted);
+        border-top: 1px solid var(--border);
+        letter-spacing: 0.08em;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- Header -->
+      <header>
+        <div class="logo">
+          <div class="logo-icon">🔍</div>
+          <h1>Price<span>Spy</span></h1>
+        </div>
+        <div class="store-selector" id="storeSelector">
+          <button
+            class="store-btn active"
+            data-store="all"
+            id="btnAll"
+            onclick="setStore('all')"
+          >
+            🌐 Todas
+          </button>
+          <button
+            class="store-btn ml"
+            data-store="ml"
+            id="btnMl"
+            onclick="setStore('ml')"
+          >
+            🟡 Mercado Livre
+          </button>
+          <button
+            class="store-btn magalu"
+            data-store="magalu"
+            id="btnMagalu"
+            onclick="setStore('magalu')"
+          >
+            🔵 Magalu
+          </button>
+          <button
+            class="store-btn amazon"
+            data-store="amazon"
+            id="btnAmazon"
+            onclick="setStore('amazon')"
+          >
+            🟠 Amazon
+          </button>
+        </div>
+      </header>
+
+      <!-- Search -->
+      <section class="search-section">
+        <div class="search-title">// buscar produto</div>
+        <div class="search-bar">
+          <input
+            class="search-input"
+            id="queryInput"
+            type="text"
+            placeholder="Ex: iPhone 15, PlayStation 5, Headphone..."
+          />
+          <input
+            class="price-input"
+            id="priceAlert"
+            type="number"
+            placeholder="Alerta R$"
+          />
+          <button class="btn-search" id="searchBtn" onclick="buscarProdutos()">
+            Buscar Ofertas
+          </button>
+        </div>
+      </section>
+
+      <!-- Alert bar -->
+      <div class="alert-bar" id="alertBar">
+        <span>🔔</span>
+        <span id="alertMsg"></span>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-row" id="statsRow" style="display: none">
+        <div class="stat-card">
+          <div class="stat-label">// menor preço</div>
+          <div class="stat-value green" id="statMin">—</div>
+          <div class="stat-sub" id="statMinStore"></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">// maior preço</div>
+          <div class="stat-value red" id="statMax">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">// preço médio</div>
+          <div class="stat-value yellow" id="statAvg">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">// resultados</div>
+          <div class="stat-value" id="statCount">—</div>
+          <div class="stat-sub" id="statBreakdown"></div>
+        </div>
+      </div>
+
+      <!-- Filter pills -->
+      <div class="filter-bar" id="filterBar">
+        <span class="filter-label">Filtrar:</span>
+        <button
+          class="filter-pill active"
+          data-filter="all"
+          onclick="applyFilter('all')"
+        >
+          🌐 Todas
+        </button>
+        <button
+          class="filter-pill ml"
+          data-filter="ml"
+          onclick="applyFilter('ml')"
+        >
+          🟡 Mercado Livre
+        </button>
+        <button
+          class="filter-pill magalu"
+          data-filter="magalu"
+          onclick="applyFilter('magalu')"
+        >
+          🔵 Magalu
+        </button>
+        <button
+          class="filter-pill amazon"
+          data-filter="amazon"
+          onclick="applyFilter('amazon')"
+        >
+          🟠 Amazon
+        </button>
+      </div>
+
+      <!-- Results header -->
+      <div class="results-header" id="resultsHeader" style="display: none">
+        <div class="results-title" id="resultsTitle">// resultados</div>
+        <div class="sort-btns">
+          <button
+            class="sort-btn active"
+            id="sortPrice"
+            onclick="sortBy('price')"
+          >
+            Menor preço
+          </button>
+          <button class="sort-btn" id="sortRating" onclick="sortBy('rating')">
+            Avaliação
+          </button>
+          <button
+            class="sort-btn"
+            id="sortDiscount"
+            onclick="sortBy('discount')"
+          >
+            Desconto
+          </button>
+        </div>
+      </div>
+
+      <!-- Loading -->
+      <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <div class="loading-text">buscando em múltiplas lojas...</div>
+        <div class="loading-stores" id="loadingStores">
+          <div class="loading-store ml">
+            <div class="dot"></div>
+            Mercado Livre
+          </div>
+          <div class="loading-store magalu">
+            <div class="dot"></div>
+            Magalu
+          </div>
+          <div class="loading-store amazon">
+            <div class="dot"></div>
+            Amazon
+          </div>
+        </div>
+      </div>
+
+      <!-- Grid -->
+      <div id="productsGrid" class="products-grid"></div>
+
+      <!-- Empty state -->
+      <div id="emptyState" class="empty-state" style="display: none">
+        <div class="empty-icon">📦</div>
+        <div class="empty-title">Nenhum resultado encontrado</div>
+        <div class="empty-sub" id="emptyMsg">Tente outro termo de busca</div>
+      </div>
+
+      <!-- History -->
+      <div class="history-section" id="historySection">
+        <div class="section-title">// buscas recentes</div>
+        <div class="history-list" id="historyList"></div>
+      </div>
+
+      <footer>
+        PRICESPY v2.0 &nbsp;|&nbsp; ML · MAGALU · AMAZON &nbsp;|&nbsp; NÃO
+        AFILIADO ÀS LOJAS
+      </footer>
+    </div>
+
+    <script>
+      // ─── State ──────────────────────────────────────────────────────────────────
+      let allProducts = []
+      let filteredProducts = []
+      let currentSort = 'price'
+      let currentFilter = 'all'
+      let currentStore = 'all'
+      let searchHistory = JSON.parse(localStorage.getItem('ph') || '[]')
+
+      // ─── Store selector (pre-search) ────────────────────────────────────────────
+      function setStore(store) {
+        currentStore = store
+        document
+          .querySelectorAll('.store-btn')
+          .forEach((b) => b.classList.remove('active'))
+        document
+          .getElementById(
+            'btn' + store.charAt(0).toUpperCase() + store.slice(1),
+          )
+          .classList.add('active')
+
+        // Update loading dots visibility
+        const all = store === 'all'
+        document.querySelectorAll('.loading-store').forEach((el) => {
+          const s = el.classList[1]
+          el.style.display = all || s === store ? 'flex' : 'none'
+        })
+      }
+
+      // ─── Filter (post-search) ───────────────────────────────────────────────────
+      function applyFilter(filter) {
+        currentFilter = filter
+        document
+          .querySelectorAll('.filter-pill')
+          .forEach((p) => p.classList.remove('active'))
+        document
+          .querySelector(`.filter-pill[data-filter="${filter}"]`)
+          .classList.add('active')
+        renderSort()
+      }
+
+      // ─── Helpers ────────────────────────────────────────────────────────────────
+      function fmt(val) {
+        return (
+          'R$ ' +
+          parseFloat(val).toLocaleString('pt-BR', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })
+        )
+      }
+      function discount(orig, curr) {
+        if (!orig || orig <= curr) return null
+        return Math.round((1 - curr / orig) * 100)
+      }
+
+      const SOURCE_LABEL = {
+        ml: '🟡 Mercado Livre',
+        magalu: '🔵 Magalu',
+        amazon: '🟠 Amazon',
+      }
+      const SOURCE_STORE = {
+        ml: 'Mercado Livre',
+        magalu: 'Magalu',
+        amazon: 'Amazon',
+      }
+      const LINK_CLS = { ml: '', magalu: 'magalu-link', amazon: 'amazon-link' }
+      const LINK_TEXT = {
+        ml: '→ VER NO MERCADO LIVRE',
+        magalu: '→ VER NA MAGALU',
+        amazon: '→ VER NA AMAZON',
+      }
+
+      // ─── Search ─────────────────────────────────────────────────────────────────
+      async function buscarProdutos() {
+        const query = document.getElementById('queryInput').value.trim()
+        if (!query) return
+
+        const btn = document.getElementById('searchBtn')
+        btn.disabled = true
+        currentFilter = 'all'
+        document
+          .querySelectorAll('.filter-pill')
+          .forEach((p) => p.classList.remove('active'))
+        document
+          .querySelector('.filter-pill[data-filter="all"]')
+          ?.classList.add('active')
+
+        document.getElementById('loading').classList.add('visible')
+        document.getElementById('productsGrid').innerHTML = ''
+        document.getElementById('statsRow').style.display = 'none'
+        document.getElementById('resultsHeader').style.display = 'none'
+        document.getElementById('emptyState').style.display = 'none'
+        document.getElementById('filterBar').classList.remove('visible')
+        document.getElementById('alertBar').classList.remove('visible')
+
+        try {
+          const url = `/api/search?q=${encodeURIComponent(query)}&limit=20&store=${currentStore}`
+          const res = await fetch(url)
+          const data = await res.json()
+
+          allProducts = (data.results || []).map((item) => ({
+            id: item.id,
+            title: item.title,
+            price: item.price,
+            original_price: item.original_price,
+            thumbnail: item.thumbnail || '',
+            permalink: item.permalink,
+            rating: item.rating || null,
+            sold: item.sold || 0,
+            condition: item.condition || 'new',
+            free_shipping: item.free_shipping || false,
+            source: item.source || 'ml',
+          }))
+
+          if (allProducts.length === 0) {
+            const errs = data.errors
+              ? Object.entries(data.errors)
+                  .map(([k, v]) => `${k}: ${v}`)
+                  .join('; ')
+              : ''
+            document.getElementById('emptyState').style.display = 'block'
+            document.getElementById('emptyMsg').textContent = errs
+              ? `Erros: ${errs}`
+              : 'Tente outro termo de busca.'
+          } else {
+            updateStats()
+            checkAlert()
+            saveHistory(query)
+            renderFilterBar()
+            renderSort()
+          }
+        } catch (e) {
+          document.getElementById('emptyState').style.display = 'block'
+          document.getElementById('emptyMsg').textContent =
+            'Erro ao conectar ao proxy. Verifique se o servidor está rodando.'
+        }
+
+        document.getElementById('loading').classList.remove('visible')
+        btn.disabled = false
+      }
+
+      // ─── Stats ──────────────────────────────────────────────────────────────────
+      function updateStats() {
+        const prices = allProducts.map((p) => p.price).filter(Boolean)
+        const min = Math.min(...prices)
+        const max = Math.max(...prices)
+        const avg = prices.reduce((a, b) => a + b, 0) / prices.length
+        const cheapest = allProducts.find((p) => p.price === min)
+
+        document.getElementById('statMin').textContent = fmt(min)
+        document.getElementById('statMinStore').textContent = cheapest
+          ? SOURCE_STORE[cheapest.source]
+          : ''
+        document.getElementById('statMax').textContent = fmt(max)
+        document.getElementById('statAvg').textContent = fmt(avg)
+        document.getElementById('statCount').textContent = allProducts.length
+
+        const breakdown = ['ml', 'magalu', 'amazon']
+          .map((s) => {
+            const c = allProducts.filter((p) => p.source === s).length
+            return c ? `${SOURCE_STORE[s].split(' ')[0]}: ${c}` : null
+          })
+          .filter(Boolean)
+          .join(' · ')
+        document.getElementById('statBreakdown').textContent = breakdown
+
+        document.getElementById('statsRow').style.display = 'grid'
+        document.getElementById('resultsHeader').style.display = 'flex'
+        document.getElementById('resultsTitle').textContent =
+          `// ${allProducts.length} ofertas para "${document.getElementById('queryInput').value}"`
+      }
+
+      // ─── Alert ──────────────────────────────────────────────────────────────────
+      function checkAlert() {
+        const alertPrice = parseFloat(
+          document.getElementById('priceAlert').value,
+        )
+        if (!alertPrice) return
+        const below = allProducts.filter((p) => p.price <= alertPrice)
+        if (below.length > 0) {
+          const best = below.sort((a, b) => a.price - b.price)[0]
+          document.getElementById('alertMsg').textContent =
+            `🔥 ${below.length} oferta(s) abaixo de ${fmt(alertPrice)}! Melhor: ${fmt(best.price)} em ${SOURCE_STORE[best.source]} — ${best.title.substring(0, 50)}...`
+          document.getElementById('alertBar').classList.add('visible')
+        }
+      }
+
+      // ─── Filter bar ─────────────────────────────────────────────────────────────
+      function renderFilterBar() {
+        const stores = [...new Set(allProducts.map((p) => p.source))]
+        if (stores.length > 1) {
+          document.getElementById('filterBar').classList.add('visible')
+          document.querySelectorAll('.filter-pill').forEach((p) => {
+            const s = p.dataset.filter
+            p.style.display =
+              s === 'all' || stores.includes(s) ? 'flex' : 'none'
+          })
+        }
+      }
+
+      // ─── Sort & render ──────────────────────────────────────────────────────────
+      function sortBy(key) {
+        currentSort = key
+        document
+          .querySelectorAll('.sort-btn')
+          .forEach((b) => b.classList.remove('active'))
+        document
+          .getElementById('sort' + key.charAt(0).toUpperCase() + key.slice(1))
+          .classList.add('active')
+        renderSort()
+      }
+
+      function renderSort() {
+        // Apply filter first
+        let list =
+          currentFilter === 'all'
+            ? [...allProducts]
+            : allProducts.filter((p) => p.source === currentFilter)
+
+        // Sort
+        if (currentSort === 'price') list.sort((a, b) => a.price - b.price)
+        if (currentSort === 'rating')
+          list.sort((a, b) => (b.rating || 0) - (a.rating || 0))
+        if (currentSort === 'discount')
+          list.sort((a, b) => {
+            const da = a.original_price ? 1 - a.price / a.original_price : 0
+            const db = b.original_price ? 1 - b.price / b.original_price : 0
+            return db - da
+          })
+
+        renderProducts(list)
+      }
+
+      function renderProducts(products) {
+        const grid = document.getElementById('productsGrid')
+        if (!products.length) {
+          grid.innerHTML = ''
+          return
+        }
+        const minPrice = Math.min(...products.map((p) => p.price))
+        const alertPrice = parseFloat(
+          document.getElementById('priceAlert').value,
+        )
+
+        grid.innerHTML = products
+          .map((p, i) => {
+            const isBest = p.price === minPrice
+            const disc = discount(p.original_price, p.price)
+            const isAlert = alertPrice && p.price <= alertPrice
+            const src = p.source || 'ml'
+
+            let tagHtml = ''
+            if (isBest)
+              tagHtml = '<span class="card-tag best">🏆 Melhor preço</span>'
+            else if (isAlert)
+              tagHtml = '<span class="card-tag alert">🔔 No seu alerta</span>'
+            else if (disc >= 20)
+              tagHtml = `<span class="card-tag disc">🔥 ${disc}% OFF</span>`
+
+            return `
+      <div class="product-card ${isBest ? 'best-deal' : ''}" data-source="${src}" style="animation-delay:${i * 0.04}s">
+        <div class="source-ribbon ${src}">
+          <span>${SOURCE_LABEL[src]}</span>
+          ${tagHtml}
+        </div>
+        <div class="card-body">
+          <div class="card-img-wrap">
+            ${
+              p.thumbnail
+                ? `<img src="${p.thumbnail}" alt="${p.title}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">`
+                : ''
+            }
+            <div class="card-img-placeholder" ${p.thumbnail ? 'style="display:none"' : ''}>📦</div>
+          </div>
+          <div class="card-title">${p.title}</div>
+          <div class="card-prices">
+            <span class="price-main">${fmt(p.price)}</span>
+            ${p.original_price ? `<span class="price-original">${fmt(p.original_price)}</span>` : ''}
+            ${disc ? `<span class="discount-badge">-${disc}%</span>` : ''}
+          </div>
+          <div class="card-meta">
+            <span>${p.condition === 'new' ? '✓ Novo' : '↩ Usado'}${p.free_shipping ? ' · 🚚 Grátis' : ''}</span>
+          </div>
+          <a href="${p.permalink}" target="_blank" rel="noopener" class="card-link ${LINK_CLS[src]}">${LINK_TEXT[src]}</a>
+        </div>
+      </div>`
+          })
+          .join('')
+      }
+
+      // ─── History ─────────────────────────────────────────────────────────────────
+      function saveHistory(query) {
+        const prices = allProducts.map((p) => p.price).filter(Boolean)
+        const min = Math.min(...prices)
+        const entry = {
+          query,
+          minPrice: min,
+          date: new Date().toLocaleDateString('pt-BR'),
+          ts: Date.now(),
+        }
+        searchHistory = [
+          entry,
+          ...searchHistory.filter((h) => h.query !== query),
+        ].slice(0, 6)
+        localStorage.setItem('ph', JSON.stringify(searchHistory))
+        renderHistory()
+      }
+
+      function renderHistory() {
+        if (!searchHistory.length) return
+        document.getElementById('historySection').classList.add('visible')
+        document.getElementById('historyList').innerHTML = searchHistory
+          .map(
+            (h) => `
+    <div class="history-item" onclick="reSearch('${h.query.replace(/'/g, "\\'")}')">
+      <span>🕑</span>
+      <span class="history-query">${h.query}</span>
+      <span class="history-meta">${h.date}</span>
+      <span class="history-price">${fmt(h.minPrice)}</span>
+    </div>
+  `,
+          )
+          .join('')
+      }
+
+      function reSearch(query) {
+        document.getElementById('queryInput').value = query
+        buscarProdutos()
+      }
+
+      // ─── Init ────────────────────────────────────────────────────────────────────
+      document.getElementById('queryInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') buscarProdutos()
+      })
+      renderHistory()
+    </script>
+  </body>
+</html>
